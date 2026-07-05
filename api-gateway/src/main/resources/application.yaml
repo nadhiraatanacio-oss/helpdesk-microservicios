@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: usuarios-service
+              uri: lb://microservicio-usuarios
+              predicates:
+                - Path=/api/usuarios/**
+            - id: tickets-service
+              uri: lb://microservicio-tickets
+              predicates:
+                - Path=/api/tickets/**
+            - id: asignaciones-service
+              uri: lb://microservicio-asignaciones
+              predicates:
+                - Path=/api/asignaciones/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka

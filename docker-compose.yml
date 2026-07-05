@@ -1,0 +1,112 @@
+version: '3.8'
+
+services:
+
+  mysql-usuarios:
+    image: mysql:8.0
+    container_name: mysql-usuarios
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: db_usuarios
+    ports:
+      - "3307:3306"
+    networks:
+      - helpdesk-network
+
+  mysql-tickets:
+    image: mysql:8.0
+    container_name: mysql-tickets
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: db_tickets
+    ports:
+      - "3308:3306"
+    networks:
+      - helpdesk-network
+
+  mysql-asignaciones:
+    image: mysql:8.0
+    container_name: mysql-asignaciones
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: db_asignaciones
+    ports:
+      - "3309:3306"
+    networks:
+      - helpdesk-network
+
+  eureka-server:
+    build: ./eureka-server
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - helpdesk-network
+
+  config-server:
+    build: ./config-server
+    container_name: config-server
+    ports:
+      - "8888:8888"
+    depends_on:
+      - eureka-server
+    networks:
+      - helpdesk-network
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+    depends_on:
+      - eureka-server
+    networks:
+      - helpdesk-network
+
+  microservicio-usuarios:
+    build: ./microservicio-usuarios
+    container_name: microservicio-usuarios
+    ports:
+      - "8081:8081"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-usuarios:3306/db_usuarios?createDatabaseIfNotExist=true
+    depends_on:
+      - eureka-server
+      - mysql-usuarios
+    networks:
+      - helpdesk-network
+
+  microservicio-tickets:
+    build: ./microservicio-tickets
+    container_name: microservicio-tickets
+    ports:
+      - "8082:8082"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-tickets:3306/db_tickets?createDatabaseIfNotExist=true
+    depends_on:
+      - eureka-server
+      - mysql-tickets
+    networks:
+      - helpdesk-network
+
+  microservicio-asignaciones:
+    build: ./microservicio-asignaciones
+    container_name: microservicio-asignaciones
+    ports:
+      - "8083:8083"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-asignaciones:3306/db_asignaciones?createDatabaseIfNotExist=true
+    depends_on:
+      - eureka-server
+      - mysql-asignaciones
+    networks:
+      - helpdesk-network
+
+networks:
+  helpdesk-network:
+    driver: bridge
